@@ -1,0 +1,165 @@
+{
+  "name": "Cargar RAG",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Cargar RAG",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "documento",
+              "fieldType": "file"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        0
+      ],
+      "id": "1cdf4077-db53-4b05-9038-296e41fcfeb6",
+      "name": "On form submission",
+      "webhookId": "977e4bd5-096c-4a9e-a743-26372a9c7eb1"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "perfumes_documentos",
+          "mode": "list",
+          "cachedResultName": "perfumes_documentos"
+        },
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.4,
+      "position": [
+        224,
+        16
+      ],
+      "id": "9175e1aa-99e9-4cff-92f8-c0fa32a4b7ee",
+      "name": "Supabase Vector Store",
+      "credentials": {
+        "supabaseApi": {
+          "id": "LFOliQ91q9gpxU6k",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "embed-multilingual-v3.0"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsCohere",
+      "typeVersion": 1,
+      "position": [
+        144,
+        224
+      ],
+      "id": "7e789b63-66d9-40ab-93ca-28dc59413f31",
+      "name": "Embeddings Cohere",
+      "credentials": {
+        "cohereApi": {
+          "id": "KdzSPipYhJqs5OK2",
+          "name": "Cohere account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        352,
+        224
+      ],
+      "id": "10f9d055-d066-4549-92e1-fc4c45b4c54d",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "chunkSize": 800,
+        "chunkOverlap": 150,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        352,
+        400
+      ],
+      "id": "7149d1c6-d3d3-475b-8285-10b785c89575",
+      "name": "Recursive Character Text Splitter"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Cohere": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "9b3c8c97-3da3-4142-beb5-3d7e7a02826c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "98ff6a031c017d522af36789436fe5b796a7a9ca9b0fcd69639b460aabf1f9c6"
+  },
+  "nodeGroups": [],
+  "id": "ID0nZKhwWbM3GyrH",
+  "tags": []
+}

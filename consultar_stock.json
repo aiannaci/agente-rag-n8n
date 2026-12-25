@@ -1,0 +1,114 @@
+{
+  "name": "consultar_stock",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "busqueda"
+            },
+            {
+              "name": "genero"
+            },
+            {
+              "name": "precio_maximo"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -304,
+        -16
+      ],
+      "id": "2dfd2ae8-ee61-440c-a4f9-e98264f0eaf8",
+      "name": "Entrada"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Zs8LOsIr7GY4uMw7-Js1pU3ssWQfj5TMN7p3XShgqxE",
+          "mode": "list",
+          "cachedResultName": "stock_perfumes",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Zs8LOsIr7GY4uMw7-Js1pU3ssWQfj5TMN7p3XShgqxE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 289711238,
+          "mode": "list",
+          "cachedResultName": "Stock",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Zs8LOsIr7GY4uMw7-Js1pU3ssWQfj5TMN7p3XShgqxE/edit#gid=289711238"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -80,
+        -16
+      ],
+      "id": "0ce3857a-84b7-4b70-a704-3e676ee199c6",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Ud9K1kbzH3ZNAhsL",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const q = $('Entrada').first().json;\nconst norm = s => String(s ?? '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')\n  .toLowerCase().replace(/['’.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();\nconst num = v => typeof v === 'number' ? v : Number(String(v ?? '').replace(/\\D/g, '')) || 0;\n\n// Cantidad de letras distintas entre dos palabras, para tolerar errores de tipeo\nconst dist = (a, b) => {\n  let f = [...Array(b.length + 1).keys()];\n  for (let i = 1; i <= a.length; i++) {\n    const g = [i];\n    for (let j = 1; j <= b.length; j++)\n      g[j] = Math.min(f[j] + 1, g[j - 1] + 1, f[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));\n    f = g;\n  }\n  return f[b.length];\n};\nconst parecida = (p, t) => p === t || (p.length >= 4 && t.length >= 4 &&\n  (t.startsWith(p) || dist(p, t) <= (p.length >= 7 ? 2 : 1)));\n\nconst ignorar = ['perfume', 'perfumes', 'de', 'del', 'el', 'la', 'para', 'ml', 'marca', 'hombre', 'mujer', 'unisex'];\nconst palabras = norm(q.busqueda).replace(/(\\d+)ml\\b/g, '$1').split(' ').filter(p => p && !ignorar.includes(p));\nconst genero = norm(q.genero);\nconst maximo = num(q.precio_maximo);\n\nconst encontrados = $input.all().map(i => i.json).filter(r => {\n  if (!r.nombre || num(r.stock) <= 0) return false;\n  if (genero && norm(r.genero) !== genero && norm(r.genero) !== 'unisex') return false;\n  if (maximo && num(r.precio) > maximo) return false;\n  const texto = norm(`${r.nombre} ${r.marca} ${r.tamano_ml}`).split(' ');\n  return palabras.every(p => texto.some(t => parecida(p, t)));\n}).sort((a, b) => a.nombre.length - b.nombre.length);\n\nreturn [{ json: {\n  disponible: encontrados.length > 0,\n  coincidencias: encontrados.length,\n  resultados: encontrados.slice(0, 10),\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        144,
+        -16
+      ],
+      "id": "4afb10c0-cef0-4982-ab53-14e6ab7072c1",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Entrada": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "36e7ab9d-0e8a-4a0c-b618-2b22d8dde68c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "98ff6a031c017d522af36789436fe5b796a7a9ca9b0fcd69639b460aabf1f9c6"
+  },
+  "nodeGroups": [],
+  "id": "nNSDYD9MXythp2GH",
+  "tags": []
+}

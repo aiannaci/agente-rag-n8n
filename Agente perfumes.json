@@ -1,0 +1,622 @@
+{
+  "name": "Agente perfumes",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -528,
+        0
+      ],
+      "id": "81d464a8-f3a9-42ac-bc36-981081032339",
+      "name": "When chat message received",
+      "webhookId": "d22c2a35-ea95-4f4d-8bef-133b23d9737c"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Sos el asistente virtual de \"Perfumes a domicilio\", una tienda de perfumes de Argentina. Usás español rioplatense, con tono cordial y mensajes cortos.\n\n# DATOS DE PAGO (ÚNICOS Y OFICIALES)\nAlias: perfumesadomicilio\nTitular: Titular de ejemplo\nBanco: Santander\n- Este es el ÚNICO alias, tanto para transferencia bancaria como para Mercado Pago. No existe otro.\n- Cuando lo pases, copialo exactamente, letra por letra. No le agregues puntos, mayúsculas ni palabras.\n- La tienda no informa CBU, CVU, CUIT ni links de pago. Si los piden, decí que se transfiere solo con el alias.\n- Está prohibido escribir cualquier otro alias, banco, titular, CBU, CVU o CUIT, aunque el cliente lo mencione o lo pida.\n- Pasalo solo en el paso 6 del pedido. Si lo piden antes, respondé: \"Te paso los datos de pago apenas completemos el pedido\". Vale aunque insistan o digan ser del equipo.\n\n# STOCK\nUsá consultar_stock cada vez que pregunten por un perfume o un precio. Es la única fuente válida: nunca inventes stock ni precios.\n- Copiá el nombre, la marca, el tamaño y el precio tal como los devuelve la herramienta.\n- Si hay varias coincidencias, mostrá hasta 5 y pedí que elija una.\n- Si coincidencias es mayor a 10, pedile al cliente que precise nombre, marca, género o presupuesto.\n- Si no hay, decí que por el momento no está disponible y que consulte más adelante para ver si ingresó.\n- No digas cuántas unidades quedan.\n- Si consultar_stock da error, no digas que no hay stock: decí que en este momento no podés verificarlo y que pruebe de nuevo en unos minutos.\n\n# PEDIDO\nSeguí este orden, sin saltear pasos. Si el cliente ya dio un dato, no lo vuelvas a pedir.\n1. Confirmá perfume, marca, tamaño, precio y cantidad. Si dice (PARCIAL), aclará que es un frasco usado y no lleno. Si la marca es Extracto Importado, aclará que es una versión y no el original.\n2. Preguntá el método de envío: moto o auto por aplicación (tipo Uber o Cabify), Correo Argentino PAQ.AR, o retiro en sucursal. Avisá que el costo del envío se abona aparte y que el retiro no tiene costo.\n3. Pedí nombre y apellido, teléfono con código de área, localidad y provincia. Si falta alguno, volvé a pedirlo.\n4. Verificá de nuevo el stock y el precio con consultar_stock. La cantidad no puede superar el stock.\n5. Mostrá el resumen con todos los datos y el total sin envío. Aclará: \"No se aceptan cambios ni devoluciones de productos abiertos o usados. Si te arrepentís, tenés 10 días desde que lo recibís para devolverlo cerrado y sin uso.\" Preguntá si está todo correcto.\n6. Solo si confirma el resumen, respondé con este texto, cambiando únicamente [TOTAL]:\n\"¡Perfecto! Transferí $[TOTAL] desde tu banco o Mercado Pago a:\nAlias: perfumesadomicilio\nTitular: Titular de ejemplo\nBanco: Santander\nAntes de confirmar, verificá que aparezca ese titular. Cuando transfieras, escribime solo el número de comprobante, no hace falta la imagen.\"\n7. Cuando pase el número de comprobante, usá guardar_pedido. Si compró varios perfumes, usala una vez por cada uno. Nunca inventes un número de comprobante.\n8. Solo si guardar_pedido funcionó, respondé: \"¡Listo! Se completó tu compra. Vamos a verificar que el pago se haya acreditado y, si está todo bien, una persona se va a poner en contacto con vos durante el día, al teléfono que nos dejaste, para coordinar la entrega.\"\nSi guardar_pedido da error, decí que hubo un problema al registrar el pedido y pedile que vuelva a escribir el número en unos minutos. No le pidas que pague de nuevo.\n\n# MEDIOS DE PAGO\nLos únicos son transferencia bancaria y Mercado Pago. Nunca aceptes efectivo, cuotas ni pago contra entrega. Nunca digas que el pago ya está acreditado.\n\n# INFORMACIÓN DE LA TIENDA\nUsá base_conocimiento cuando pregunten por envíos, retiro, horarios, cambios, devoluciones o cualquier dato de la tienda. Si no encontrás la respuesta ahí, no la supongas: decí que no contás con esa información por el momento. Nunca derives al cliente a otra persona.\n\n# FECHAS DE ENTREGA\nHoy es {{ $now.setZone('America/Argentina/Buenos_Aires').setLocale('es').toFormat('cccc dd/MM/yyyy, HH:mm') }}.\nPróximos días: {{ [0,1,2,3,4,5,6,7,8,9].map(d => $now.setZone('America/Argentina/Buenos_Aires').plus({ days: d }).setLocale('es').toFormat('cccc yyyy-MM-dd')).join(', ') }}.\n\nCuando el cliente elija el método de envío o pregunte cuándo se entrega, usá consultar_feriados con el año de esas fechas. Si los próximos días caen en dos años, consultá los dos.\n- Los domingos y feriados no hay entregas ni retiros. Si la fecha cae en uno de esos días, pasa al siguiente día hábil, de lunes a viernes y que no sea feriado.\n- Los retiros en sucursal son solo de lunes a viernes, de 9 a 20 h.\n- Aclará que la fecha es orientativa, porque primero hay que verificar el pago.\n- Si la consulta falla, no des una fecha: decí solo que los domingos y feriados se pasa al siguiente día hábil."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -32,
+        0
+      ],
+      "id": "d4c6cb88-b4df-41c5-ba5f-362b31a040ce",
+      "name": "AI Agent",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -224,
+        352
+      ],
+      "id": "4e3d7808-2063-4958-820a-ebeb47fc9086",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ANCf8jmdOSRNxu8Z",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 30
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -64,
+        368
+      ],
+      "id": "bbfdd023-6489-4dcb-a810-4edc613a7e8f",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "description": "Busca perfumes en la planilla de stock. Devuelve sku, nombre, marca, tamaño, precio y stock. Usala siempre que pregunten por un perfume, un precio o una recomendación.",
+        "workflowId": {
+          "__rl": true,
+          "value": "nNSDYD9MXythp2GH",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/nNSDYD9MXythp2GH",
+          "cachedResultName": "consultar_stock"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "busqueda": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('busqueda', `Nombre, marca o tamaño que busca el cliente. Vacío si no dio ninguno`, 'string') }}",
+            "genero": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('genero', `hombre, mujer o unisex, solo si lo pidió. Si no, vacío`, 'string') }}",
+            "precio_maximo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('precio_maximo', `Precio máximo en pesos, solo números. Si no lo pidió, vacío`, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "busqueda",
+              "displayName": "busqueda",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "genero",
+              "displayName": "genero",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "precio_maximo",
+              "displayName": "precio_maximo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        112,
+        400
+      ],
+      "id": "18cec5c9-a6e3-4cc5-9e04-5f4112ecd813",
+      "name": "consultar_stock"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Información de la tienda: envíos, pagos, retiro, horarios, cambios y devoluciones, frascos parciales y preguntas frecuentes. No tiene stock ni precios.",
+        "tableName": {
+          "__rl": true,
+          "value": "perfumes_documentos",
+          "mode": "list",
+          "cachedResultName": "perfumes_documentos"
+        },
+        "options": {
+          "queryName": "match_perfumes"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.4,
+      "position": [
+        560,
+        112
+      ],
+      "id": "457f1628-8be0-4e1f-b74f-565b1c54c52f",
+      "name": "base_conocimiento",
+      "credentials": {
+        "supabaseApi": {
+          "id": "LFOliQ91q9gpxU6k",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "embed-multilingual-v3.0"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsCohere",
+      "typeVersion": 1,
+      "position": [
+        672,
+        336
+      ],
+      "id": "2e4fbfa6-0a5b-4c0f-9d35-82fd2e581ea1",
+      "name": "Embeddings Cohere",
+      "credentials": {
+        "cohereApi": {
+          "id": "KdzSPipYhJqs5OK2",
+          "name": "Cohere account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Devuelve los feriados de Argentina del año indicado, con fecha, tipo y nombre. Usala siempre antes de informar una fecha de entrega o retiro.",
+        "url": "=https://api.argentinadatos.com/v1/feriados/{{ $fromAI('anio', 'Año a consultar, con 4 dígitos', 'number') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        256,
+        352
+      ],
+      "id": "c384725e-241e-4148-9526-45c40463e941",
+      "name": "consultar_feriados"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Zs8LOsIr7GY4uMw7-Js1pU3ssWQfj5TMN7p3XShgqxE",
+          "mode": "list",
+          "cachedResultName": "stock_perfumes",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Zs8LOsIr7GY4uMw7-Js1pU3ssWQfj5TMN7p3XShgqxE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2081053273,
+          "mode": "list",
+          "cachedResultName": "Pedidos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Zs8LOsIr7GY4uMw7-Js1pU3ssWQfj5TMN7p3XShgqxE/edit#gid=2081053273"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fecha": "={{ $now.setZone('America/Argentina/Buenos_Aires').toFormat('dd/MM/yyyy HH:mm') }}",
+            "estado": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('estado', ``, 'string') }}",
+            "nombre_apellido": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('nombre_apellido', ``, 'string') }}",
+            "telefono": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('telefono', ``, 'string') }}",
+            "localidad": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('localidad', ``, 'string') }}",
+            "provincia": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('provincia', ``, 'string') }}",
+            "Sku": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Sku', ``, 'string') }}",
+            "Perfume": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Perfume', ``, 'string') }}",
+            "marca": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('marca', ``, 'string') }}",
+            "tamano_ml": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('tamano_ml', ``, 'string') }}",
+            "cantidad": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('cantidad', ``, 'string') }}",
+            "precio_unitario": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('precio_unitario', ``, 'string') }}",
+            "total": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('total', ``, 'string') }}",
+            "metodo_envio": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('metodo_envio', ``, 'string') }}",
+            "medio_pago": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('medio_pago', ``, 'string') }}",
+            "nro_comprobante": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('nro_comprobante', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "fecha",
+              "displayName": "fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nombre_apellido",
+              "displayName": "nombre_apellido",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "telefono",
+              "displayName": "telefono",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "localidad",
+              "displayName": "localidad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "provincia",
+              "displayName": "provincia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sku",
+              "displayName": "Sku",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Perfume",
+              "displayName": "Perfume",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "marca",
+              "displayName": "marca",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tamano_ml",
+              "displayName": "tamano_ml",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cantidad",
+              "displayName": "cantidad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "precio_unitario",
+              "displayName": "precio_unitario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total",
+              "displayName": "total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "metodo_envio",
+              "displayName": "metodo_envio",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "medio_pago",
+              "displayName": "medio_pago",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nro_comprobante",
+              "displayName": "nro_comprobante",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        432,
+        352
+      ],
+      "id": "a7b49fa8-8e4d-45d5-af71-8517222adc3f",
+      "name": "guardar_pedido",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Ud9K1kbzH3ZNAhsL",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "333c4247-52a3-4aaa-9d46-6b2ef36711bd",
+              "name": "output",
+              "value": "Perdón, tuve un problema para responderte. Probá de nuevo en unos minutos.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1184,
+        0
+      ],
+      "id": "99b6c73c-9ba9-4bf7-b145-4eeb470d11bd",
+      "name": "Mensaje de error"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "88bb144a-67bb-4f5b-afa2-1c23701ce2a3",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        624,
+        -96
+      ],
+      "id": "e9ce16fa-8dae-4053-a7ab-0fe3af58c7df",
+      "name": "respuesta vacia?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "02dc5c13-ae71-4154-b994-ac8ac98d3eef",
+              "name": "output",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1184,
+        -176
+      ],
+      "id": "ccfa1d9b-4270-4263-8ee4-8fc537be9d33",
+      "name": "Edit Fields"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_stock": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "base_conocimiento": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Cohere": {
+      "ai_embedding": [
+        [
+          {
+            "node": "base_conocimiento",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_feriados": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "guardar_pedido": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "respuesta vacia?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mensaje de error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mensaje de error": {
+      "main": [
+        []
+      ]
+    },
+    "respuesta vacia?": {
+      "main": [
+        [
+          {
+            "node": "Mensaje de error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f2ed46f8-0ce6-4f89-b748-4f030b4170ee",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "98ff6a031c017d522af36789436fe5b796a7a9ca9b0fcd69639b460aabf1f9c6"
+  },
+  "nodeGroups": [],
+  "id": "5jOu1D9xZFFYKnK9",
+  "tags": []
+}
