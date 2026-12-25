@@ -57,7 +57,8 @@
           "id": "Ud9K1kbzH3ZNAhsL",
           "name": "Google Sheets account 2"
         }
-      }
+      },
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -66,11 +67,34 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        144,
-        -16
+        272,
+        -32
       ],
       "id": "4afb10c0-cef0-4982-ab53-14e6ab7072c1",
       "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "60bea0db-255c-4971-9420-ee889f61b777",
+              "name": "error",
+              "value": "No se pudo leer la planilla. No significa que no haya stock.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        144,
+        80
+      ],
+      "id": "889b727d-9e10-4e21-afc9-3128c818a220",
+      "name": "Error"
     }
   ],
   "pinData": {},
@@ -94,6 +118,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Error",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     }
@@ -103,7 +134,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "36e7ab9d-0e8a-4a0c-b618-2b22d8dde68c",
+  "versionId": "6d3dad58-7267-47b4-bf76-27fce029e838",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "98ff6a031c017d522af36789436fe5b796a7a9ca9b0fcd69639b460aabf1f9c6"
